@@ -1,14 +1,18 @@
 # petasos
 (pronounced "pet-uh-sos")
 
-[![Build Status](https://github.com/xmidt-org/petasos/actions/workflows/ci.yml/badge.svg)](https://github.com/xmidt-org/petasos/actions/workflows/ci.yml)
-[![codecov.io](http://codecov.io/github/xmidt-org/petasos/coverage.svg?branch=main)](http://codecov.io/github/xmidt-org/petasos?branch=main)
-[![Apache V2 License](http://img.shields.io/badge/license-Apache%20V2-blue.svg)](https://github.com/xmidt-org/petasos/blob/main/LICENSE)
-[![GitHub Release](https://img.shields.io/github/release/xmidt-org/petasos.svg)](https://github.com/xmidt-org/petasos/releases)
+[![Build Status](https://github.com/rdkcentral/petasos/actions/workflows/ci.yml/badge.svg)](https://github.com/rdkcentral/petasos/actions/workflows/ci.yml)
+[![Apache V2 License](http://img.shields.io/badge/license-Apache%20V2-blue.svg)](https://github.com/rdkcentral/petasos/blob/main/LICENSE)
+[![GitHub Release](https://img.shields.io/github/release/rdkcentral/petasos.svg)](https://github.com/rdkcentral/petasos/releases)
+
+> [!NOTE]
+> This repository moved from [xmidt-org/petasos](https://github.com/xmidt-org/petasos).
+> The Go module path is now `github.com/rdkcentral/petasos`. To migrate, change
+> imports of `github.com/xmidt-org/petasos` to `github.com/rdkcentral/petasos`.
 
 ## Summary
 Petasos is the HTTP redirector component of [XMiDT](https://xmidt.io/).
-Petasos will redirect http requests to a [talaria](https://github.com/xmidt-org/talaria)
+Petasos will redirect http requests to a [talaria](https://github.com/rdkcentral/talaria)
 depending on the the device id and talaria service discovery configuration.
 
 ## Table of Contents
@@ -64,15 +68,15 @@ version 1.11 or greater. Find more information on the [Go website](https://golan
 
 You can directly use `go get` to put the petasos binary into your `GOPATH`:
 ```bash
-GO111MODULE=on go get github.com/xmidt-org/petasos
+GO111MODULE=on go get github.com/rdkcentral/petasos
 ```
 
 You can also clone the repository yourself and build using make:
 
 ```bash
-mkdir -p $GOPATH/src/github.com/xmidt-org
-cd $GOPATH/src/github.com/xmidt-org
-git clone git@github.com:xmidt-org/petasos.git
+mkdir -p $GOPATH/src/github.com/rdkcentral
+cd $GOPATH/src/github.com/rdkcentral
+git clone git@github.com:rdkcentral/petasos.git
 cd petasos
 make build
 ```

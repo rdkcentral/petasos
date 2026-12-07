@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/rdkcentral/sallust"
 	"github.com/stretchr/testify/assert"
-	"github.com/xmidt-org/sallust"
 	"go.uber.org/zap/zaptest"
 )
 

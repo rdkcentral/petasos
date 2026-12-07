@@ -12,18 +12,18 @@ import (
 	"runtime"
 
 	"github.com/justinas/alice"
+	"github.com/rdkcentral/candlelight"
+	"github.com/rdkcentral/webpa-common/v2/adapter"
+	"github.com/rdkcentral/webpa-common/v2/concurrent"       //nolint:staticcheck // deprecated webpa-common package, pending migration
+	"github.com/rdkcentral/webpa-common/v2/device"           //nolint:staticcheck // deprecated webpa-common package, pending migration
+	"github.com/rdkcentral/webpa-common/v2/server"           //nolint:staticcheck // deprecated webpa-common package, pending migration
+	"github.com/rdkcentral/webpa-common/v2/service"          //nolint:staticcheck // deprecated webpa-common package, pending migration
+	"github.com/rdkcentral/webpa-common/v2/service/accessor" //nolint:staticcheck // deprecated webpa-common package, pending migration
+	"github.com/rdkcentral/webpa-common/v2/service/monitor"
+	"github.com/rdkcentral/webpa-common/v2/service/servicecfg"
+	"github.com/rdkcentral/webpa-common/v2/service/servicehttp"
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
-	"github.com/xmidt-org/candlelight"
-	"github.com/xmidt-org/webpa-common/v2/adapter"
-	"github.com/xmidt-org/webpa-common/v2/concurrent"       //nolint:staticcheck // deprecated webpa-common package, pending migration
-	"github.com/xmidt-org/webpa-common/v2/device"           //nolint:staticcheck // deprecated webpa-common package, pending migration
-	"github.com/xmidt-org/webpa-common/v2/server"           //nolint:staticcheck // deprecated webpa-common package, pending migration
-	"github.com/xmidt-org/webpa-common/v2/service"          //nolint:staticcheck // deprecated webpa-common package, pending migration
-	"github.com/xmidt-org/webpa-common/v2/service/accessor" //nolint:staticcheck // deprecated webpa-common package, pending migration
-	"github.com/xmidt-org/webpa-common/v2/service/monitor"
-	"github.com/xmidt-org/webpa-common/v2/service/servicecfg"
-	"github.com/xmidt-org/webpa-common/v2/service/servicehttp"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.uber.org/zap"
 )

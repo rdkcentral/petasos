@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Updated dependencies via dependabot
 
 ## [v0.1.10]
-- Remove several unused build files and update the docker images to work. [#119](https://github.com/xmidt-org/petasos/pull/119)
+- Remove several unused build files and update the docker images to work. [#119](https://github.com/rdkcentral/petasos/pull/119)
 
 ## [v0.1.9]
 - Fix the docker image so the configuration file is not empty.
@@ -18,34 +18,34 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [v0.1.8]
 - Vuln patches
-  - [CVE-2022-29526](https://github.com/xmidt-org/petasos/issues/106)
-  - [CVE-2020-13949](https://github.com/xmidt-org/petasos/issues/86)
-  - [CVE-2020-26160](https://github.com/xmidt-org/petasos/issues/87)
-- Updated spec file and rpkg version macro to be able to choose when the 'v' is included in the version. [#75](https://github.com/xmidt-org/petasos/pull/75)
-- Patched failing Docker image, removed deprecated Maintainer information, fixed linter issues and enabled linte. [#107](https://github.com/xmidt-org/petasos/pull/107)
+  - [CVE-2022-29526](https://github.com/rdkcentral/petasos/issues/106)
+  - [CVE-2020-13949](https://github.com/rdkcentral/petasos/issues/86)
+  - [CVE-2020-26160](https://github.com/rdkcentral/petasos/issues/87)
+- Updated spec file and rpkg version macro to be able to choose when the 'v' is included in the version. [#75](https://github.com/rdkcentral/petasos/pull/75)
+- Patched failing Docker image, removed deprecated Maintainer information, fixed linter issues and enabled linte. [#107](https://github.com/rdkcentral/petasos/pull/107)
 
 ## [v0.1.7]
 ### Added
-- use configured scheme filter. [#71](https://github.com/xmidt-org/petasos/pull/71)
+- use configured scheme filter. [#71](https://github.com/rdkcentral/petasos/pull/71)
 
 ## [v0.1.6]
 ### Changed
-- Update mentions of the default branch from 'master' to 'main'. [#54](https://github.com/xmidt-org/petasos/pull/54)
-- Update buildtime format in Makefile to match RPM spec file. [#61](https://github.com/xmidt-org/petasos/pull/61)
-- Migrate to github actions, normalize analysis tools, Dockerfiles and Makefiles. [#62](https://github.com/xmidt-org/petasos/pull/62)
-- Add optional OpenTelemetry tracing feature. [#67](https://github.com/xmidt-org/petasos/pull/67) thanks to @utsavbatra5
+- Update mentions of the default branch from 'master' to 'main'. [#54](https://github.com/rdkcentral/petasos/pull/54)
+- Update buildtime format in Makefile to match RPM spec file. [#61](https://github.com/rdkcentral/petasos/pull/61)
+- Migrate to github actions, normalize analysis tools, Dockerfiles and Makefiles. [#62](https://github.com/rdkcentral/petasos/pull/62)
+- Add optional OpenTelemetry tracing feature. [#67](https://github.com/rdkcentral/petasos/pull/67) thanks to @utsavbatra5
 
 ## [v0.1.5]
 ### Added
-- adding docker automation [#48](https://github.com/xmidt-org/petasos/pull/48)
+- adding docker automation [#48](https://github.com/rdkcentral/petasos/pull/48)
 
 ### Changed
 - switch dependency tooling from glide to go modules
-- updated release pipeline to use travis [#47](https://github.com/xmidt-org/petasos/pull/47)
-- register for specific OS signals [#51](https://github.com/xmidt-org/petasos/pull/51)
+- updated release pipeline to use travis [#47](https://github.com/rdkcentral/petasos/pull/47)
+- register for specific OS signals [#51](https://github.com/rdkcentral/petasos/pull/51)
 
 ### Fixed
-- dependency updates including webpa-common's which fixes the SD metric label value for a service [#51](https://github.com/xmidt-org/petasos/pull/51)
+- dependency updates including webpa-common's which fixes the SD metric label value for a service [#51](https://github.com/rdkcentral/petasos/pull/51)
 
 ## [v0.1.4]
 fixed build upload

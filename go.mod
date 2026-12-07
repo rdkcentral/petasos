@@ -1,4 +1,4 @@
-module github.com/xmidt-org/petasos
+module github.com/rdkcentral/petasos
 
 go 1.27.3
 

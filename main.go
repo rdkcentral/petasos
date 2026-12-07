@@ -12,8 +12,6 @@ import (
 	"runtime"
 
 	"github.com/justinas/alice"
-	"github.com/spf13/pflag"
-	"github.com/spf13/viper"
 	"github.com/rdkcentral/candlelight"
 	"github.com/rdkcentral/webpa-common/v2/adapter"
 	"github.com/rdkcentral/webpa-common/v2/concurrent"       //nolint:staticcheck // deprecated webpa-common package, pending migration
@@ -24,6 +22,8 @@ import (
 	"github.com/rdkcentral/webpa-common/v2/service/monitor"
 	"github.com/rdkcentral/webpa-common/v2/service/servicecfg"
 	"github.com/rdkcentral/webpa-common/v2/service/servicehttp"
+	"github.com/spf13/pflag"
+	"github.com/spf13/viper"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.uber.org/zap"
 )

@@ -5,7 +5,7 @@ go 1.27.3
 require (
 	github.com/justinas/alice v1.2.0
 	github.com/rdkcentral/candlelight v0.4.6
-	github.com/rdkcentral/sallust v0.2.12
+	github.com/rdkcentral/sallust v0.2.13
 	github.com/rdkcentral/webpa-common/v2 v2.10.27
 	github.com/spf13/pflag v1.1.0
 	github.com/spf13/viper v1.21.0

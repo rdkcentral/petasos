@@ -6,7 +6,7 @@ require (
 	github.com/justinas/alice v1.2.0
 	github.com/rdkcentral/candlelight v0.4.6
 	github.com/rdkcentral/sallust v0.2.13
-	github.com/rdkcentral/webpa-common/v2 v2.10.28
+	github.com/rdkcentral/webpa-common/v2 v2.10.30
 	github.com/spf13/pflag v1.1.0
 	github.com/spf13/viper v1.21.0
 	github.com/stretchr/testify v1.12.1
@@ -58,7 +58,7 @@ require (
 	github.com/prometheus/client_model v0.6.3 // indirect
 	github.com/prometheus/common v0.74.0 // indirect
 	github.com/prometheus/procfs v0.23.0 // indirect
-	github.com/rdkcentral/wrp-go/v3 v3.7.5 // indirect
+	github.com/rdkcentral/wrp-go/v3 v3.7.6 // indirect
 	github.com/rdkcentral/wrp-go/v5 v5.4.9 // indirect
 	github.com/rdkcentral/wrphttp v0.4.5 // indirect
 	github.com/sagikazarmark/locafero v0.11.0 // indirect

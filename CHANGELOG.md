@@ -5,6 +5,22 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- Removed the `webpa-common` dependency. Petasos is now built with `uber/fx`, with the
+  servers, metrics, logging and tracing from `arrange`, `touchstone`, `sallust` and `candlelight`,
+  and `praetor` for consul registration.
+- **Breaking:** the configuration format changed.
+  - `primary`, `health`, `pprof` and `metric` are now `servers.primary`, `servers.health`,
+    `servers.pprof` and `servers.metrics`.
+  - `log` and `zap` are now `logging`.
+  - `metric.metricsOptions` is now `prometheus` (`defaultNamespace`, `defaultSubsystem`).
+  - The top-level `server`, `build`, `region` and `flavor` values are now response headers set under
+    `servers.primary.header`.
+  - The `service` and `tracing` sections are unchanged.
+- **Breaking:** the `-c` and `-m` (cpu and memory profile) flags were removed; use the pprof server.
+  `-f` is now the path of the configuration file, not a base name.
+- `service.consul.watches[].datacenterWatchInterval` is no longer supported.
+- Consul watches use a blocking query directly, and petasos hashes over the instances of all
+  healthy watches.
 
 ## [v0.1.11]
 - Updated dependencies via dependabot

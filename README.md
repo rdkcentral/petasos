@@ -59,6 +59,21 @@ Content-Length: 55
 <a href="http://talaria:6200">Temporary Redirect</a>.
 ```
 
+## Configuration
+
+Petasos reads a YAML configuration file, `petasos.yaml`. It uses the file given
+with `-f`, or else the first one found in `/etc/petasos`, `$HOME/.petasos` or
+the current directory. Values can be overridden with `PETASOS_`-prefixed
+environment variables. See [petasos.yaml](petasos.yaml) for every option.
+
+Flags:
+- `-f`, `--file`: the configuration file to use
+- `-d`, `--debug`: enable debug logging
+- `-v`, `--version`: print the version and exit
+
+The configuration sections are `servers` (primary, health, metrics and pprof),
+`prometheus`, `logging`, `service` (service discovery) and `tracing`.
+
 ## Build
 
 ### Source

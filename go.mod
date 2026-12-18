@@ -6,7 +6,7 @@ require (
 	github.com/justinas/alice v1.2.0
 	github.com/rdkcentral/candlelight v0.4.7
 	github.com/rdkcentral/sallust v0.2.13
-	github.com/rdkcentral/webpa-common/v2 v2.10.30
+	github.com/rdkcentral/webpa-common/v2 v2.10.31
 	github.com/spf13/pflag v1.1.0
 	github.com/spf13/viper v1.21.0
 	github.com/stretchr/testify v1.12.1

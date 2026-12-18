@@ -1,74 +1,80 @@
 // SPDX-FileCopyrightText: 2016 Comcast Cable Communications Management, LLC
 // SPDX-License-Identifier: Apache-2.0
+
 package main
 
-// func TestPrintVersionInfo(t *testing.T) {
-// 	testCases := []struct {
-// 		name           string
-// 		expectedOutput []string
-// 		overrideValues func()
-// 		lineCount      int
-// 	}{
-// 		{
-// 			"default",
-// 			[]string{
-// 				"petasos:",
-// 				"version: \tundefined",
-// 				"go version: \tgo",
-// 				"built time: \tundefined",
-// 				"git commit: \tundefined",
-// 				"os/arch: \t",
-// 			},
-// 			func() {},
-// 			6,
-// 		},
-// 		{
-// 			"set values",
-// 			[]string{
-// 				"petasos:",
-// 				"version: \t1.0.0\n",
-// 				"go version: \tgo",
-// 				"built time: \tsome time\n",
-// 				"git commit: \tgit sha\n",
-// 				"os/arch: \t",
-// 			},
-// 			func() {
-// 				Version = "1.0.0"
-// 				BuildTime = "some time"
-// 				GitCommit = "git sha"
-// 			},
-// 			6,
-// 		},
-// 	}
-// 	for _, tc := range testCases {
-// 		t.Run(tc.name, func(t *testing.T) {
-// 			resetGlobals()
-// 			tc.overrideValues()
-// 			buf := &bytes.Buffer{}
-// 			printVersionInfo(buf)
-// 			count := 0
-// 			for {
-// 				line, err := buf.ReadString(byte('\n'))
-// 				if err != nil {
-// 					break
-// 				}
-// 				assert.Contains(t, line, tc.expectedOutput[count])
-// 				if strings.Contains(line, "\t") {
-// 					keyAndValue := strings.Split(line, "\t")
-// 					// The value after the tab should have more than 2 characters
-// 					// 1) the first character of the value and the new line
-// 					assert.True(t, len(keyAndValue[1]) > 2)
-// 				}
-// 				count++
-// 			}
-// 			assert.Equal(t, tc.lineCount, count)
-// 			resetGlobals()
-// 		})
-// 	}
-// }
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"testing"
 
-// func resetGlobals() {
-// 	Version = "undefined"
-// 	BuildTime = "undefined"
-// 	GitCommit = "undefined"
-// }
+	"github.com/rdkcentral/arrange/arrangehttp"
+	"github.com/spf13/pflag"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+
+	"github.com/rdkcentral/petasos/internal/viperfx"
+)
+
+func TestPrintVersion(t *testing.T) {
+	fs := pflag.NewFlagSet("test", pflag.ContinueOnError)
+	setupFlagSet(fs)
+
+	var out bytes.Buffer
+	assert.False(t, printVersion(fs, &out))
+	require.NoError(t, fs.Parse([]string{"-v"}))
+	assert.True(t, printVersion(fs, &out))
+	assert.Contains(t, out.String(), applicationName)
+}
+
+func TestSetupEnvironmentKeyMapping(t *testing.T) {
+	config := filepath.Join(t.TempDir(), "petasos.yaml")
+	require.NoError(t, os.WriteFile(config, []byte(`
+logging:
+  level: info
+  outputPaths: [stdout]
+  errorOutputPaths: [stderr]
+servers:
+  primary:
+    address: ":6400"
+  health:
+    address: ":6401"
+`), 0600))
+	t.Setenv("PETASOS_LOGGING_LEVEL", "debug")
+	t.Setenv("PETASOS_SERVERS_PRIMARY_ADDRESS", "127.0.0.1:7400")
+	fs, err := parseFlags([]string{"--file", config})
+	require.NoError(t, err)
+
+	v, logger, err := setup(fs)
+	require.NoError(t, err)
+	assert.Equal(t, "debug", v.GetString("logging.level"))
+	assert.Equal(t, "127.0.0.1:7400", v.GetString("servers.primary.address"))
+	assert.Equal(t, ":6401", v.GetString("servers.health.address"))
+	primary, err := viperfx.Unmarshal("servers.primary", arrangehttp.ServerConfig{})(v)
+	require.NoError(t, err)
+	assert.Equal(t, "127.0.0.1:7400", primary.Address)
+	assert.False(t, logger.Core().Enabled(zap.DebugLevel))
+}
+
+func TestSetupEnvironmentCanOverrideLegacyAddressDefault(t *testing.T) {
+	config := filepath.Join(t.TempDir(), "petasos.yaml")
+	require.NoError(t, os.WriteFile(config, []byte(`
+logging:
+  level: info
+  outputPaths: [stdout]
+  errorOutputPaths: [stderr]
+servers:
+  primary: {}
+`), 0600))
+	t.Setenv("PETASOS_SERVERS_PRIMARY_ADDRESS", "127.0.0.1:7400")
+	fs, err := parseFlags([]string{"--file", config})
+	require.NoError(t, err)
+
+	v, _, err := setup(fs)
+	require.NoError(t, err)
+	primary, err := viperfx.Unmarshal("servers.primary", arrangehttp.ServerConfig{})(v)
+	require.NoError(t, err)
+	assert.Equal(t, "127.0.0.1:7400", primary.Address)
+}

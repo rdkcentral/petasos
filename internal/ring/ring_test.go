@@ -67,3 +67,30 @@ func TestRing(t *testing.T) {
 	_, err = r.Get([]byte("mac:112233445566"))
 	assert.Error(t, err)
 }
+
+func TestRemoveSource(t *testing.T) {
+	r := New(0, "http")
+	r.Update("east", []string{"east:6200"}, nil)
+	r.Update("west", []string{"west:6200"}, nil)
+	r.Remove("east")
+	instance, err := r.Get([]byte("device"))
+	require.NoError(t, err)
+	assert.Equal(t, "http://west:6200", instance)
+
+	r.Update("east", nil, errors.New("unavailable"))
+	r.Remove("west")
+	_, err = r.Get([]byte("device"))
+	require.ErrorContains(t, err, "unavailable")
+	r.Remove("east")
+	_, err = r.Get([]byte("device"))
+	require.ErrorIs(t, err, ErrNoInstances)
+}
+
+func TestDuplicateHostnameUsesLastEndpoint(t *testing.T) {
+	r := New(0, "http")
+	r.Update("fixed", []string{"a:6200", "a:6201"}, nil)
+
+	instance, err := r.Get([]byte("device"))
+	require.NoError(t, err)
+	assert.Equal(t, "http://a:6201", instance)
+}

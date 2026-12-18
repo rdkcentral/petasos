@@ -63,8 +63,17 @@ Content-Length: 55
 
 Petasos reads a YAML configuration file, `petasos.yaml`. It uses the file given
 with `-f`, or else the first one found in `/etc/petasos`, `$HOME/.petasos` or
-the current directory. Values can be overridden with `PETASOS_`-prefixed
-environment variables. See [petasos.yaml](petasos.yaml) for every option.
+the current directory. See [petasos.yaml](petasos.yaml) for every option.
+
+Server, discovery, metrics and tracing configuration honor `PETASOS_`-prefixed
+environment overrides for keys present in YAML or registered as Viper defaults,
+with dots replaced by underscores. For example, `PETASOS_SERVERS_PRIMARY_ADDRESS`
+overrides `servers.primary.address` when that key is configured. Environment
+variables alone do not introduce otherwise unknown keys.
+
+Logging retains its previous section-decoding behavior: `PETASOS_LOGGING_LEVEL`
+does not override the decoded logging level. Configure logging in YAML instead,
+or use `--debug` to override the level.
 
 Flags:
 - `-f`, `--file`: the configuration file to use
@@ -73,6 +82,30 @@ Flags:
 
 The configuration sections are `servers` (primary, health, metrics and pprof),
 `prometheus`, `logging`, `service` (service discovery) and `tracing`.
+
+When a server address is omitted, the legacy defaults are `:8080` (primary),
+`:8081` (health), `:8082` (metrics) and `:6060` (pprof). An explicitly empty
+address disables health, metrics or pprof; an empty primary address prevents
+startup. Server timeout defaults retain the previous behavior: primary and
+pprof use a 5-second read timeout, and all servers use 30-minute write and
+15-second idle timeouts.
+
+The primary server retains the legacy HTTP metrics schema, including
+`api_requests_total` (`code` and lowercase `method` labels),
+`request_duration_seconds`, `request_size_bytes`, `response_size_bytes`,
+`time_writing_header_seconds`, and `in_flight_requests`. Connection metrics
+and `maximum_processors` are also exposed with their legacy names.
+
+`GET /health` returns `200` only when at least one healthy discovery source
+provides a usable instance. It returns `503` before discovery supplies instances
+or while none are available. Discovery retries continue while the server runs;
+a failed source does not make health fail if another source provides instances.
+
+Consul watches with `crossDatacenter: true` periodically refresh the datacenter
+list, adding watches for new datacenters and removing sources for departed ones.
+Set `service.consul.datacenterWatchInterval` to control this interval (default:
+`5m`). A failed refresh retains existing watches and is retried; shutdown cancels
+both refresh requests and their backoff.
 
 ## Build
 

@@ -5,7 +5,7 @@ data:
   petasos.yaml: |
     servers:
       primary:
-        address: ":{{ .Values.petasos.address.port }}"
+        address: "{{ .Values.petasos.address.host }}:{{ .Values.petasos.address.port }}"
         header:
           X-Petasos-Server:
             - "petasos"
@@ -16,11 +16,11 @@ data:
           X-Petasos-Flavor:
             - "mint"
       health:
-        address: ":{{ .Values.health.address.port }}"
+        address: "{{ .Values.health.address.host }}:{{ .Values.health.address.port }}"
       pprof:
-        address: ":{{ .Values.pprof.address.port }}"
+        address: "{{ .Values.pprof.address.host }}:{{ .Values.pprof.address.port }}"
       metrics:
-        address: ":{{ .Values.metric.address.port }}"
+        address: "{{ .Values.metric.address.host }}:{{ .Values.metric.address.port }}"
 
     prometheus:
       defaultNamespace: "xmidt"

@@ -18,9 +18,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   - The `service` and `tracing` sections are unchanged.
 - **Breaking:** the `-c` and `-m` (cpu and memory profile) flags were removed; use the pprof server.
   `-f` is now the path of the configuration file, not a base name.
-- `service.consul.watches[].datacenterWatchInterval` is no longer supported.
+- Cross-datacenter Consul watches refresh the datacenter list using
+  `service.consul.datacenterWatchInterval` (default: `5m`), adding and removing watches.
 - Consul watches use a blocking query directly, and petasos hashes over the instances of all
   healthy watches.
+- Restored legacy HTTP metrics, server timeout and listener defaults, disabled-listener behavior,
+  duplicate-host endpoint selection, and retention of usable instances on zero-index Consul replies.
 
 ## [v0.1.11]
 - Updated dependencies via dependabot

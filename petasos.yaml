@@ -19,7 +19,7 @@ servers:
     #     - certificateFile: "/etc/petasos/public.pem"
     #       keyFile: "/etc/petasos/private.pem"
 
-  # health serves GET /health
+  # health serves GET /health: 200 with usable discovery instances, otherwise 503
   health:
     address: ":6401"
 
@@ -90,6 +90,8 @@ service:
   #     waitTime: 30s
   #   disableGenerateID: false
   #   datacenterRetries: 10
+  #   # refresh the datacenter list for cross-datacenter watches (default: 5m)
+  #   datacenterWatchInterval: 5m
   #   registrations:
   #     - name: "petasos"
   #       tags: ["dev"]

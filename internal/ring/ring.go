@@ -150,6 +150,15 @@ func (r *Ring) Update(key string, instances []string, err error) {
 	r.current.Store(r.build())
 }
 
+// Remove stops including a discovery source in the ring.
+func (r *Ring) Remove(key string) {
+	r.lock.Lock()
+	defer r.lock.Unlock()
+
+	delete(r.sources, key)
+	r.current.Store(r.build())
+}
+
 func (r *Ring) build() *ringState {
 	state := &ringState{hasher: consistentHash.New(), hosts: make(map[string]string)}
 	_ = state.hasher.SetVnodeCount(r.vnodeCount)
@@ -175,8 +184,8 @@ func (r *Ring) build() *ringState {
 			}
 			if _, ok := state.hosts[host]; !ok {
 				state.hasher.Add(host)
-				state.hosts[host] = instance
 			}
+			state.hosts[host] = instance
 		}
 	}
 
@@ -185,6 +194,13 @@ func (r *Ring) build() *ringState {
 	}
 
 	return state
+}
+
+// HasInstances reports whether any healthy discovery source contributes a
+// usable instance to the current ring.
+func (r *Ring) HasInstances() bool {
+	state := r.current.Load()
+	return state != nil && state.err == nil && len(state.hosts) > 0
 }
 
 // Get returns the instance that key hashes to.

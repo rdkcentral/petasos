@@ -46,8 +46,9 @@ const (
 
 	fixedWatchKey = "fixed"
 
-	defaultDatacenterRetries = 10
-	maxWatchBackoff          = time.Minute
+	defaultDatacenterRetries       = 10
+	defaultDatacenterWatchInterval = 5 * time.Minute
+	maxWatchBackoff                = time.Minute
 
 	defaultZookeeperServer  = "localhost:2181"
 	defaultZookeeperName    = "test"
@@ -76,11 +77,12 @@ type Config struct {
 }
 
 type consulConfig struct {
-	Client            *api.Config
-	DisableGenerateID bool
-	DatacenterRetries int
-	Registrations     []api.AgentServiceRegistration
-	Watches           []consulWatchConfig
+	Client                  *api.Config
+	DisableGenerateID       bool
+	DatacenterRetries       int
+	DatacenterWatchInterval time.Duration
+	Registrations           []api.AgentServiceRegistration
+	Watches                 []consulWatchConfig
 }
 
 type consulWatchConfig struct {
@@ -143,6 +145,15 @@ func (m discoveryMetrics) observe(w watch, instances []string, err error) {
 	m.Instances.With(labels).Set(float64(len(instances)))
 }
 
+func (m discoveryMetrics) remove(w watch) {
+	labels := prometheus.Labels{serviceLabel: w.service, eventKeyLabel: w.key}
+	m.Errors.Delete(labels)
+	m.Updates.Delete(labels)
+	m.Instances.Delete(labels)
+	m.LastError.Delete(labels)
+	m.LastUpdate.Delete(labels)
+}
+
 // provideDiscoveryMetrics registers the service discovery metrics.
 func provideDiscoveryMetrics() fx.Option {
 	labels := []string{serviceLabel, eventKeyLabel}
@@ -171,7 +182,9 @@ func provideDiscoveryMetrics() fx.Option {
 }
 
 // Module provides the *ring.Ring that petasos hashes devices over, and
-// starts and stops the service discovery that keeps it current.
+// starts and stops the service discovery that keeps it current. Consul
+// datacenter discovery respects the startup context during requests and retries.
+// ZooKeeper watches retry initialization failures until stopped.
 func Module(config Config) fx.Option {
 	options := []fx.Option{
 		fx.Supply(config),
@@ -208,7 +221,7 @@ type startDiscoveryIn struct {
 	Metrics   discoveryMetrics
 	Zookeeper gokitzk.Client `optional:"true"`
 	Health    *api.Health    `optional:"true"`
-	Catalog   *api.Catalog   `optional:"true"`
+	Consul    *api.Client    `optional:"true"`
 }
 
 func startDiscovery(in startDiscoveryIn) {
@@ -216,10 +229,53 @@ func startDiscovery(in startDiscoveryIn) {
 		ctx, cancel = context.WithCancel(context.Background())
 		wg          sync.WaitGroup
 	)
+	type runningWatch struct {
+		watch
+		cancel context.CancelFunc
+		done   chan struct{}
+	}
+	active := make(map[string]runningWatch)
+	reconcile := func(watches []watch) {
+		next := make(map[string]bool, len(watches))
+		for _, w := range watches {
+			next[w.key] = true
+			if _, exists := active[w.key]; exists {
+				continue
+			}
+			watchCtx, stop := context.WithCancel(ctx)
+			done := make(chan struct{})
+			active[w.key] = runningWatch{watch: w, cancel: stop, done: done}
+			in.Ring.Update(w.key, nil, errors.New("no service discovery update received"))
+			logger := in.Logger.With(zap.String("eventKey", w.key), zap.String("service", w.service))
+			wg.Go(func() {
+				defer close(done)
+				w.run(watchCtx, func(instances []string, err error) {
+					if err != nil {
+						logger.Error("service discovery error", zap.Error(err))
+					} else {
+						logger.Info("service discovery update", zap.Strings("instances", instances))
+					}
+					in.Ring.Update(w.key, instances, err)
+					in.Metrics.observe(w, instances, err)
+				})
+			})
+		}
+		for key, running := range active {
+			if next[key] {
+				continue
+			}
+			running.cancel()
+			// Stop reports before removing the source so it cannot be reintroduced.
+			<-running.done
+			in.Ring.Remove(key)
+			in.Metrics.remove(running.watch)
+			delete(active, key)
+		}
+	}
 
 	in.Lifecycle.Append(fx.Hook{
-		OnStart: func(context.Context) error {
-			watches, err := buildWatches(in)
+		OnStart: func(startCtx context.Context) error {
+			watches, err := buildWatches(startCtx, in)
 			if err != nil {
 				cancel()
 				return err
@@ -229,20 +285,29 @@ func startDiscovery(in startDiscoveryIn) {
 				return errNoWatches
 			}
 
-			for _, w := range watches {
-				// a source is unavailable until it first reports
-				in.Ring.Update(w.key, nil, errors.New("no service discovery update received"))
-				logger := in.Logger.With(zap.String("eventKey", w.key), zap.String("service", w.service))
+			reconcile(watches)
+			if len(in.Config.Fixed) == 0 && in.Config.Zookeeper == nil && in.Config.Consul != nil &&
+				slices.ContainsFunc(in.Config.Consul.Watches, func(w consulWatchConfig) bool { return w.CrossDatacenter }) {
+				config := *in.Config.Consul
 				wg.Go(func() {
-					w.run(ctx, func(instances []string, err error) {
-						if err != nil {
-							logger.Error("service discovery error", zap.Error(err))
-						} else {
-							logger.Info("service discovery update", zap.Strings("instances", instances))
+					ticker := time.NewTicker(positiveOrDefault(config.DatacenterWatchInterval, defaultDatacenterWatchInterval))
+					defer ticker.Stop()
+					for {
+						select {
+						case <-ctx.Done():
+							return
+						case <-ticker.C:
+							watches, err := consulWatches(ctx, in.Logger, in.Health, in.Consul, config)
+							if ctx.Err() != nil {
+								return
+							}
+							if err != nil {
+								in.Logger.Error("could not refresh consul datacenters", zap.Error(err))
+								continue
+							}
+							reconcile(watches)
 						}
-						in.Ring.Update(w.key, instances, err)
-						in.Metrics.observe(w, instances, err)
-					})
+					}
 				})
 			}
 			return nil
@@ -255,7 +320,7 @@ func startDiscovery(in startDiscoveryIn) {
 	})
 }
 
-func buildWatches(in startDiscoveryIn) ([]watch, error) {
+func buildWatches(ctx context.Context, in startDiscoveryIn) ([]watch, error) {
 	switch {
 	case len(in.Config.Fixed) > 0:
 		in.Logger.Info("using a fixed set of instances for service discovery", zap.Strings("instances", in.Config.Fixed))
@@ -265,7 +330,7 @@ func buildWatches(in startDiscoveryIn) ([]watch, error) {
 		return zookeeperWatches(in.Logger, in.Zookeeper, *in.Config.Zookeeper), nil
 	default:
 		in.Logger.Info("using consul for service discovery")
-		return consulWatches(in.Logger, in.Health, in.Catalog, *in.Config.Consul)
+		return consulWatches(ctx, in.Logger, in.Health, in.Consul, *in.Config.Consul)
 	}
 }
 
@@ -328,23 +393,32 @@ func zookeeperWatches(logger *zap.Logger, client gokitzk.Client, config zookeepe
 			key:     path,
 			service: path,
 			run: func(ctx context.Context, report func([]string, error)) {
-				instancer, err := gokitzk.NewInstancer(client, path, zapKitLogger{logger: logger})
-				if err != nil {
-					report(nil, err)
-					return
-				}
-				defer instancer.Stop()
+				delay := 10 * time.Millisecond
+				for ctx.Err() == nil {
+					instancer, err := gokitzk.NewInstancer(client, path, zapKitLogger{logger: logger})
+					if err != nil {
+						report(nil, err)
+						select {
+						case <-time.After(delay):
+						case <-ctx.Done():
+							return
+						}
+						delay = min(delay*2, maxWatchBackoff)
+						continue
+					}
+					defer instancer.Stop()
 
-				events := make(chan sd.Event, 10)
-				instancer.Register(events)
-				defer instancer.Deregister(events)
+					events := make(chan sd.Event, 10)
+					instancer.Register(events)
+					defer instancer.Deregister(events)
 
-				for {
-					select {
-					case event := <-events:
-						report(event.Instances, event.Err)
-					case <-ctx.Done():
-						return
+					for {
+						select {
+						case event := <-events:
+							report(event.Instances, event.Err)
+						case <-ctx.Done():
+							return
+						}
 					}
 				}
 			},
@@ -493,7 +567,7 @@ func newServiceID() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(data), nil
 }
 
-func consulWatches(logger *zap.Logger, health *api.Health, catalog *api.Catalog, config consulConfig) ([]watch, error) {
+func consulWatches(ctx context.Context, logger *zap.Logger, health *api.Health, client *api.Client, config consulConfig) ([]watch, error) {
 	var (
 		watches     []watch
 		seen        = make(map[string]bool)
@@ -505,7 +579,7 @@ func consulWatches(logger *zap.Logger, health *api.Health, catalog *api.Catalog,
 		if wc.CrossDatacenter {
 			if len(datacenters) == 0 {
 				var err error
-				if datacenters, err = consulDatacenters(logger, catalog, config.DatacenterRetries); err != nil {
+				if datacenters, err = consulDatacenters(ctx, logger, client, config.DatacenterRetries); err != nil {
 					return nil, err
 				}
 			}
@@ -538,14 +612,22 @@ func consulWatches(logger *zap.Logger, health *api.Health, catalog *api.Catalog,
 	return watches, nil
 }
 
-func consulDatacenters(logger *zap.Logger, catalog *api.Catalog, retries int) ([]string, error) {
+func consulDatacenters(ctx context.Context, logger *zap.Logger, client *api.Client, retries int) ([]string, error) {
 	if retries <= 0 {
 		retries = defaultDatacenterRetries
 	}
 
 	delay := 30 * time.Millisecond
 	for attempt := 0; ; attempt++ {
-		datacenters, err := catalog.Datacenters()
+		if err := ctx.Err(); err != nil {
+			return nil, fmt.Errorf("could not acquire consul datacenters: %w", err)
+		}
+		var datacenters []string
+		// Catalog.Datacenters does not accept a context.
+		_, err := client.Raw().Query("/v1/catalog/datacenters", &datacenters, (&api.QueryOptions{}).WithContext(ctx))
+		if ctx.Err() != nil {
+			return nil, fmt.Errorf("could not acquire consul datacenters: %w", ctx.Err())
+		}
 		if err == nil {
 			return datacenters, nil
 		}
@@ -554,7 +636,11 @@ func consulDatacenters(logger *zap.Logger, catalog *api.Catalog, retries int) ([
 		}
 
 		logger.Error("could not acquire consul datacenters", zap.Int("retryCount", attempt), zap.Error(err))
-		time.Sleep(delay)
+		select {
+		case <-time.After(delay):
+		case <-ctx.Done():
+			return nil, fmt.Errorf("could not acquire consul datacenters: %w", ctx.Err())
+		}
 		delay *= 2
 	}
 }
@@ -577,7 +663,13 @@ func watchConsulService(ctx context.Context, health *api.Health, wc consulWatchC
 		}
 
 		if err == nil && (meta == nil || meta.LastIndex == 0) {
-			err = errors.New("consul returned a zero index")
+			select {
+			case <-time.After(delay):
+			case <-ctx.Done():
+				return
+			}
+			delay = min(delay*2, maxWatchBackoff)
+			continue
 		}
 		if err == nil && meta.LastIndex < index {
 			// the index went backwards, so start over

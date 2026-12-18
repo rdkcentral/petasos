@@ -17,11 +17,18 @@ import (
 //
 // The defaults value is the starting point: anything the configuration does
 // not set keeps the value given there, and a key that is absent altogether
-// yields defaults unchanged.
+// yields defaults unchanged. Environment overrides are resolved for known
+// Viper keys before the section is decoded, as with whole-config Unmarshal.
 func Unmarshal[T any](key string, defaults T) func(*viper.Viper) (T, error) {
 	return func(v *viper.Viper) (T, error) {
 		value := defaults
-		if err := v.UnmarshalKey(key, &value); err != nil {
+		// UnmarshalKey alone resolves only the parent key, not its leaves.
+		resolved := viper.New()
+		if err := resolved.MergeConfigMap(v.AllSettings()); err != nil {
+			var zero T
+			return zero, fmt.Errorf("unable to resolve the configuration key `%s`: %w", key, err)
+		}
+		if err := resolved.UnmarshalKey(key, &value); err != nil {
 			var zero T
 			return zero, fmt.Errorf("unable to unmarshal the configuration key `%s`: %w", key, err)
 		}

@@ -5,11 +5,13 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 
+	"github.com/rdkcentral/petasos/internal/server"
 	"github.com/rdkcentral/sallust"
 )
 
@@ -34,6 +36,8 @@ func parseFlags(args []string) (*pflag.FlagSet, error) {
 // direct.
 func setup(fs *pflag.FlagSet) (*viper.Viper, *zap.Logger, error) {
 	v := viper.New()
+	server.SetAddressDefaults(v)
+	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	v.SetEnvPrefix(applicationName)
 	v.AutomaticEnv()
 

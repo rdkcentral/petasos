@@ -136,3 +136,25 @@ func TestProvide(t *testing.T) {
 	assert.Equal(t, 3, got.Retries)
 	assert.Equal(t, "argus", got.Client.Name)
 }
+
+func TestUnmarshalEnvironmentOverrides(t *testing.T) {
+	v := testViper(t)
+	v.SetEnvPrefix("petasos")
+	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	v.AutomaticEnv()
+	t.Setenv("PETASOS_CLIENT_TIMEOUT", "9s")
+	t.Setenv("PETASOS_CLIENT_NESTED_CODES", "201,503")
+
+	got, err := Unmarshal("client", client{Retries: 7})(v)
+	require.NoError(t, err)
+	assert.Equal(t, client{
+		Timeout: 9 * time.Second,
+		Name:    "argus",
+		Retries: 7,
+		Nested:  nested{Codes: []int{201, 503}},
+	}, got)
+
+	t.Setenv("PETASOS_CLIENT_TIMEOUT", "invalid")
+	_, err = Unmarshal("client", client{})(v)
+	require.ErrorContains(t, err, "client")
+}
